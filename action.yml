@@ -1,0 +1,60 @@
+name: "Pelican Egg Converter (Pterodactyl & Calagopus)"
+description: "Automatically converts Pelican YAML/JSON eggs into Pterodactyl (PTDL_v2) and Calagopus JSON formats"
+author: "gOOvER (goover.dev)"
+branding:
+  icon: "refresh-cw"
+  color: "blue"
+
+inputs:
+  source-dir:
+    description: "Root directory to scan for Pelican egg files (*.yaml, *.yml)"
+    required: false
+    default: "."
+  targets:
+    description: "Comma-separated target formats: pterodactyl, calagopus"
+    required: false
+    default: "pterodactyl,calagopus"
+  output-mode:
+    description: "Where to save converted eggs: 'alongside' (next to source) or 'directory'"
+    required: false
+    default: "alongside"
+  output-dir:
+    description: "Output directory when output-mode is 'directory'"
+    required: false
+    default: "converted-eggs"
+  raw-base-url:
+    description: "Optional raw GitHub base URL used to populate meta.update_url (e.g. https://raw.githubusercontent.com/owner/repo/main)"
+    required: false
+    default: ""
+
+outputs:
+  converted-count:
+    description: "Total number of converted egg files written"
+    value: ${{ steps.convert.outputs.converted_count }}
+  source-count:
+    description: "Total number of Pelican source eggs processed"
+    value: ${{ steps.convert.outputs.source_count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Node.js 26
+      uses: actions/setup-node@v7
+      with:
+        node-version: 26
+
+    - name: Install converter dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev
+
+    - name: Convert Pelican eggs
+      id: convert
+      shell: bash
+      env:
+        INPUT_SOURCE_DIR: ${{ inputs.source-dir }}
+        INPUT_TARGETS: ${{ inputs.targets }}
+        INPUT_OUTPUT_MODE: ${{ inputs.output-mode }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        INPUT_RAW_BASE_URL: ${{ inputs.raw-base-url }}
+      run: node "${{ github.action_path }}/src/cli.mjs"
